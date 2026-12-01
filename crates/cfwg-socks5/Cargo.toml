@@ -2,6 +2,7 @@
 name = "cfwg-socks5"
 version = "0.1.0"
 edition = "2021"
+license = "MIT"
 
 [dependencies]
 parking_lot = "0.12"
