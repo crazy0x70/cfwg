@@ -3,5 +3,7 @@
 .docker-tmp/
 .serena/
 data/
+/target
+crates/*/target
 /warp-socksd
 .DS_Store

@@ -1,19 +1,26 @@
-ARG GO_IMAGE=golang:latest
-ARG BUILDPLATFORM=linux/amd64
+ARG RUST_IMAGE=rust:1-alpine
 
-FROM --platform=${BUILDPLATFORM} ${GO_IMAGE} AS builder
+FROM ${RUST_IMAGE} AS builder
 
-ARG TARGETOS=linux
-ARG TARGETARCH=amd64
+RUN apk add --no-cache musl-dev
 
 WORKDIR /src
 
-COPY go.mod go.sum ./
-COPY cmd ./cmd
-COPY internal ./internal
+COPY Cargo.toml Cargo.lock ./
+COPY crates ./crates
+COPY src ./src
 
-RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
-    go build -trimpath -ldflags="-s -w" -o /out/warp-socksd ./cmd/warp-socksd
+RUN set -eu; \
+    target="$(rustc -vV | awk '/^host:/ {print $2}')"; \
+    RUSTFLAGS="-C target-feature=+crt-static" \
+      cargo build --release --locked --target "${target}" --bin warp-socksd; \
+    mkdir -p /out; \
+    cp "target/${target}/release/warp-socksd" /out/warp-socksd; \
+    if readelf -l /out/warp-socksd | grep -q 'INTERP'; then \
+      echo "expected static musl binary, found dynamic interpreter:" >&2; \
+      ldd /out/warp-socksd >&2 || true; \
+      exit 1; \
+    fi
 
 FROM alpine:3.23 AS runtime-deps
 
