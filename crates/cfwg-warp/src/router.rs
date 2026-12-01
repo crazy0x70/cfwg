@@ -272,11 +272,7 @@ fn selected_original_route<'a>(
     v4: Option<&'a DefaultRoute>,
     v6: Option<&'a DefaultRoute>,
 ) -> Option<&'a DefaultRoute> {
-    if is_ipv6_route(prefix) {
-        v6
-    } else {
-        v4
-    }
+    if is_ipv6_route(prefix) { v6 } else { v4 }
 }
 
 fn is_ipv6_route(prefix: &str) -> bool {

@@ -4,7 +4,7 @@
 
 基于 Rust 构建的轻量、高性能 Cloudflare WARP SOCKS5 Docker 代理。
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE) [![Rust](https://img.shields.io/badge/Rust-2021-orange.svg?logo=rust)](./Cargo.toml) [![Docker](https://img.shields.io/badge/Docker-scratch-2496ED.svg?logo=docker)](./Dockerfile)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE) [![Rust](https://img.shields.io/badge/Rust-2024-orange.svg?logo=rust)](./Cargo.toml) [![Docker](https://img.shields.io/badge/Docker-scratch-2496ED.svg?logo=docker)](./Dockerfile)
 
 [English](./README.md) · **简体中文**
 

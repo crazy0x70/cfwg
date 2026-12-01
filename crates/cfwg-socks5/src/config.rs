@@ -203,17 +203,17 @@ pub fn write_file_config(path: impl AsRef<Path>, cfg: &FileConfig) -> Result<(),
         normalized.public_host = "127.0.0.1".to_string();
     }
 
-    if let Some(parent) = path.parent() {
-        if !parent.as_os_str().is_empty() {
-            let mut builder = DirBuilder::new();
-            builder.recursive(true);
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::DirBuilderExt;
-                builder.mode(0o750);
-            }
-            builder.create(parent)?;
+    if let Some(parent) = path.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        let mut builder = DirBuilder::new();
+        builder.recursive(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            builder.mode(0o750);
         }
+        builder.create(parent)?;
     }
 
     let mut payload = serde_json::to_string_pretty(&normalized)?;
@@ -267,13 +267,13 @@ pub fn parse_listen_addr(addr: &str) -> Result<ListenAddr, Socks5Error> {
         ));
     }
 
-    if let Some(port_str) = addr.strip_prefix(':') {
-        if !port_str.contains(':') {
-            let port = port_str.parse::<u16>().map_err(|_| {
-                Socks5Error::InvalidAddress(format!("invalid listen port in {addr:?}"))
-            })?;
-            return Ok(ListenAddr::DualStack(port));
-        }
+    if let Some(port_str) = addr.strip_prefix(':')
+        && !port_str.contains(':')
+    {
+        let port = port_str
+            .parse::<u16>()
+            .map_err(|_| Socks5Error::InvalidAddress(format!("invalid listen port in {addr:?}")))?;
+        return Ok(ListenAddr::DualStack(port));
     }
 
     if let Ok(socket_addr) = addr.parse::<SocketAddr>() {
@@ -369,10 +369,10 @@ fn bind_tcp_socket_addr(addr: SocketAddr) -> std::io::Result<tokio::net::TcpList
     };
     let socket = Socket::new(domain, Type::STREAM, Some(Protocol::TCP))?;
     socket.set_reuse_address(true)?;
-    if let SocketAddr::V6(v6) = addr {
-        if v6.ip().is_unspecified() {
-            let _ = socket.set_only_v6(false);
-        }
+    if let SocketAddr::V6(v6) = addr
+        && v6.ip().is_unspecified()
+    {
+        let _ = socket.set_only_v6(false);
     }
     socket.bind(&SockAddr::from(addr))?;
     socket.listen(1024)?;
@@ -431,10 +431,10 @@ fn bind_udp_socket_addr(addr: SocketAddr) -> std::io::Result<tokio::net::UdpSock
     };
     let socket = Socket::new(domain, Type::DGRAM, Some(Protocol::UDP))?;
     socket.set_reuse_address(true)?;
-    if let SocketAddr::V6(v6) = addr {
-        if v6.ip().is_unspecified() {
-            let _ = socket.set_only_v6(false);
-        }
+    if let SocketAddr::V6(v6) = addr
+        && v6.ip().is_unspecified()
+    {
+        let _ = socket.set_only_v6(false);
     }
     socket.bind(&SockAddr::from(addr))?;
     socket.set_nonblocking(true)?;

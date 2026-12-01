@@ -5,8 +5,8 @@ use std::time::{Duration, Instant};
 
 use parking_lot::RwLock;
 
-use crate::config::canonical_ip;
 use crate::Socks5Error;
+use crate::config::canonical_ip;
 
 pub const DEFAULT_DNS_CACHE_TTL: Duration = Duration::from_secs(60);
 pub const DEFAULT_DNS_CACHE_MAX_ENTRIES: usize = 1024;
@@ -110,14 +110,13 @@ impl DnsCache {
         let mut entries = self.inner.entries.write();
         if entries.len() >= self.inner.max_entries && !entries.contains_key(&key) {
             entries.retain(|_, v| now < v.expires_at);
-            if entries.len() >= self.inner.max_entries {
-                if let Some(oldest_key) = entries
+            if entries.len() >= self.inner.max_entries
+                && let Some(oldest_key) = entries
                     .iter()
                     .min_by_key(|(_, v)| v.expires_at)
                     .map(|(k, _)| k.clone())
-                {
-                    entries.remove(&oldest_key);
-                }
+            {
+                entries.remove(&oldest_key);
             }
         }
 

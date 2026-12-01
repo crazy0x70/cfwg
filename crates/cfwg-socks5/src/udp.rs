@@ -1,21 +1,21 @@
 use std::collections::HashMap;
 use std::io::ErrorKind;
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV4, SocketAddrV6};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use parking_lot::RwLock;
 use socket2::{Domain, Protocol, SockAddr, Socket, Type};
 use tokio::net::UdpSocket;
-use tokio::sync::{watch, Mutex as AsyncMutex};
+use tokio::sync::{Mutex as AsyncMutex, watch};
 
+use crate::Socks5Error;
 use crate::config::{adapt_addr_for_socket, canonical_socket_addr};
 use crate::dns_cache::DnsCache;
 use crate::protocol::{
-    encode_udp_header_right_aligned, parse_udp_request, TargetAddr, TargetAddrRef,
+    TargetAddr, TargetAddrRef, encode_udp_header_right_aligned, parse_udp_request,
 };
-use crate::Socks5Error;
 
 const MAX_UDP_PAYLOAD: usize = 65_535;
 const MAX_SOCKS5_UDP_HEADER: usize = 22;
@@ -43,10 +43,10 @@ impl OutboundSlot {
 
     fn clear_if_same(&self, target: &Arc<UdpSocket>) {
         let mut guard = self.socket.write();
-        if let Some(current) = guard.as_ref() {
-            if Arc::ptr_eq(current, target) {
-                *guard = None;
-            }
+        if let Some(current) = guard.as_ref()
+            && Arc::ptr_eq(current, target)
+        {
+            *guard = None;
         }
     }
 }
@@ -116,11 +116,7 @@ impl UdpAssociation {
     }
 
     fn slot(&self, is_v6: bool) -> &OutboundSlot {
-        if is_v6 {
-            &self.v6_slot
-        } else {
-            &self.v4_slot
-        }
+        if is_v6 { &self.v6_slot } else { &self.v4_slot }
     }
 
     pub(crate) fn try_get_outbound(&self, is_v6: bool) -> Option<Arc<UdpSocket>> {
@@ -351,19 +347,19 @@ impl AssociationTable {
         // Fast path: exact match under shared read lock.
         {
             let inner = self.inner.read();
-            if let Some(&id) = inner.by_addr.get(&observed) {
-                if let Some(assoc) = inner.by_id.get(&id) {
-                    return Some(Arc::clone(assoc));
-                }
+            if let Some(&id) = inner.by_addr.get(&observed)
+                && let Some(assoc) = inner.by_id.get(&id)
+            {
+                return Some(Arc::clone(assoc));
             }
         }
 
         // Slow path: adopt under exclusive write lock.
         let mut inner = self.inner.write();
-        if let Some(&id) = inner.by_addr.get(&observed) {
-            if let Some(assoc) = inner.by_id.get(&id) {
-                return Some(Arc::clone(assoc));
-            }
+        if let Some(&id) = inner.by_addr.get(&observed)
+            && let Some(assoc) = inner.by_id.get(&id)
+        {
+            return Some(Arc::clone(assoc));
         }
 
         if let Some(adopted) = Self::adopt_matching_source_port_locked(&mut inner, observed) {
@@ -504,14 +500,14 @@ pub(crate) async fn run_udp_loop(
                     }
                 };
 
-                if let Some(dst) = resolved_opt {
-                    if let Some(outbound) = assoc.try_get_outbound(dst.is_ipv6()) {
-                        assoc.touch();
-                        match outbound.try_send_to(payload, dst) {
-                            Ok(_) => continue,
-                            Err(err) if err.kind() != ErrorKind::WouldBlock => continue,
-                            Err(_) => {}
-                        }
+                if let Some(dst) = resolved_opt
+                    && let Some(outbound) = assoc.try_get_outbound(dst.is_ipv6())
+                {
+                    assoc.touch();
+                    match outbound.try_send_to(payload, dst) {
+                        Ok(_) => continue,
+                        Err(err) if err.kind() != ErrorKind::WouldBlock => continue,
+                        Err(_) => {}
                     }
                 }
 

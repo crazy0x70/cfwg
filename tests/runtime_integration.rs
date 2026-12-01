@@ -9,21 +9,22 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
+use axum::Router;
 use axum::http::{HeaderMap, StatusCode};
 use axum::routing::get;
-use axum::Router;
 use cfwg::{
+    App, DEFAULT_LEGACY_PROBE_HOST, DEFAULT_LEGACY_PROBE_URL_V4, DEFAULT_LEGACY_PROBE_URL_V6,
+    DEFAULT_PROXY_PORT, Dependencies, HttpProber, InProcessSupervisor, ProbeTarget, Prober,
+    ProberError, Readiness, RuntimeConfig, RuntimeFactories, ShutdownSignal, Status, StatusSource,
+    SubprocessSupervisor, Supervisor, SupervisorError, SupervisorMode, WarpBackend,
     build_default_prober, build_default_supervisor, build_runtime_dependencies, health,
-    healthcheck, run_with_env, run_with_env_and_factories, write_socks5_config, App, Dependencies,
-    HttpProber, InProcessSupervisor, ProbeTarget, Prober, ProberError, Readiness, RuntimeConfig,
-    RuntimeFactories, ShutdownSignal, Status, StatusSource, SubprocessSupervisor, Supervisor,
-    SupervisorError, SupervisorMode, WarpBackend, DEFAULT_LEGACY_PROBE_HOST,
-    DEFAULT_LEGACY_PROBE_URL_V4, DEFAULT_LEGACY_PROBE_URL_V6, DEFAULT_PROXY_PORT,
+    healthcheck, run_with_env, run_with_env_and_factories, write_socks5_config,
 };
 use cfwg_socks5::{
-    write_file_config, AuthConfig as Socks5AuthConfig, Config as Socks5Config, Dialer, FileConfig,
-    Server,
+    AuthConfig as Socks5AuthConfig, Config as Socks5Config, Dialer, FileConfig, Server,
+    write_file_config,
 };
+use cfwg_warp::WarpError;
 use cfwg_warp::bootstrap::Bootstrapper;
 use cfwg_warp::config::{AuthConfig, Config, StackMode};
 use cfwg_warp::network::NetworkManager;
@@ -34,11 +35,10 @@ use cfwg_warp::warpapi::{
     Peer, RegistrationInput, WarpApi,
 };
 use cfwg_warp::wgdev::{DesiredConfig, WireGuardDeviceManager};
-use cfwg_warp::WarpError;
 use chrono::{TimeZone, Utc};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::{mpsc, Notify};
+use tokio::sync::{Notify, mpsc};
 
 struct TestTempDir {
     path: PathBuf,
@@ -1387,8 +1387,11 @@ async fn app_run_retries_with_fresh_state_after_probe_failure() {
     assert_eq!(*ready_states.lock().unwrap(), vec![true, false]);
 
     let joined_logs = logs.lock().unwrap().join("\n");
-    assert!(joined_logs
-        .contains("cfwg: runtime failed with persisted state, retrying with fresh registration"));
+    assert!(
+        joined_logs.contains(
+            "cfwg: runtime failed with persisted state, retrying with fresh registration"
+        )
+    );
 }
 
 // =========================================================================

@@ -6,12 +6,12 @@ use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use cfwg_socks5::{
-    load_file_config, parse_listen_addr, ListenAddr, Server, Socks5Error, DEFAULT_MAX_CONNECTIONS,
-    DEFAULT_UDP_TIMEOUT,
+    DEFAULT_MAX_CONNECTIONS, DEFAULT_UDP_TIMEOUT, ListenAddr, Server, Socks5Error,
+    load_file_config, parse_listen_addr,
 };
 use tokio::net::TcpStream;
 use tokio::process::Command;
-use tokio::sync::{oneshot, watch, Mutex};
+use tokio::sync::{Mutex, oneshot, watch};
 
 pub const DEFAULT_SUBPROCESS_READINESS_TIMEOUT: Duration = Duration::from_secs(5);
 const READINESS_DIAL_TIMEOUT: Duration = Duration::from_millis(200);
@@ -379,13 +379,13 @@ async fn wait_for_tcp_ready(
         tokio::select! {
             _ = tokio::time::sleep(READINESS_POLL_INTERVAL) => {}
             changed = done_rx.changed() => {
-                if changed.is_ok() {
-                    if let Some(exit) = done_rx.borrow_and_update().clone() {
-                        return match exit {
-                            Ok(()) => Err("socks5 process exited before becoming ready".to_string()),
-                            Err(msg) => Err(format!("process exited unexpectedly: {msg}")),
-                        };
-                    }
+                if changed.is_ok()
+                    && let Some(exit) = done_rx.borrow_and_update().clone()
+                {
+                    return match exit {
+                        Ok(()) => Err("socks5 process exited before becoming ready".to_string()),
+                        Err(msg) => Err(format!("process exited unexpectedly: {msg}")),
+                    };
                 }
             }
         }

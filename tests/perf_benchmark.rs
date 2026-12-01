@@ -5,7 +5,7 @@ use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use cfwg_socks5::{build_udp_request, parse_udp_request, Config, Dialer, Server, TargetAddr};
+use cfwg_socks5::{Config, Dialer, Server, TargetAddr, build_udp_request, parse_udp_request};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream, UdpSocket};
 use tokio::sync::watch;

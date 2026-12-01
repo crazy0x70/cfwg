@@ -105,7 +105,7 @@ pub fn new_socks5_http_client(
     };
 
     Client::builder()
-        .use_rustls_tls()
+        .tls_backend_rustls()
         .proxy(proxy)
         .timeout(effective_timeout)
         .build()

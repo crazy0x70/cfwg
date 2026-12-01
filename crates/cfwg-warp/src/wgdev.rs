@@ -4,7 +4,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use rand::RngCore;
+use rand::TryRng;
+use rand::rngs::SysRng;
 
 use crate::config::StackMode;
 use crate::error::WarpError;
@@ -232,7 +233,9 @@ fn write_setconf(cfg: &DesiredConfig) -> Result<TempConfFile, WarpError> {
 
     let (mut file, path) = loop {
         let mut rand_bytes = [0u8; 8];
-        rand::rngs::OsRng.fill_bytes(&mut rand_bytes);
+        SysRng
+            .try_fill_bytes(&mut rand_bytes)
+            .expect("OS CSPRNG failed");
         let candidate = temp_dir.join(format!("{prefix}-{}.conf", encode_hex(&rand_bytes)));
         match options.open(&candidate) {
             Ok(file) => break (file, candidate),
@@ -308,13 +311,15 @@ mod tests {
                 .expect("lock")
                 .push((program.to_string(), owned_args.clone()));
 
-            if program == "ip" && args.first() == Some(&"link") && args.get(1) == Some(&"del") {
-                if let Some(ref detail) = self.del_error {
-                    return Err(WarpError::Command {
-                        command: format!("{program} {}", args.join(" ")),
-                        detail: detail.clone(),
-                    });
-                }
+            if program == "ip"
+                && args.first() == Some(&"link")
+                && args.get(1) == Some(&"del")
+                && let Some(ref detail) = self.del_error
+            {
+                return Err(WarpError::Command {
+                    command: format!("{program} {}", args.join(" ")),
+                    detail: detail.clone(),
+                });
             }
 
             if program == "wg" && args.first() == Some(&"setconf") {

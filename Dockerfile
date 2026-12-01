@@ -1,8 +1,9 @@
-ARG RUST_IMAGE=rust:1-alpine
+ARG RUST_IMAGE=rust:1-alpine3.24
+ARG ALPINE_IMAGE=alpine:3.24
 
 FROM ${RUST_IMAGE} AS builder
 
-RUN apk add --no-cache musl-dev
+RUN apk add --no-cache musl-dev cmake make clang
 
 WORKDIR /src
 
@@ -22,7 +23,7 @@ RUN set -eu; \
       exit 1; \
     fi
 
-FROM alpine:3.23 AS runtime-deps
+FROM ${ALPINE_IMAGE} AS runtime-deps
 
 RUN apk add --no-cache \
     ca-certificates \

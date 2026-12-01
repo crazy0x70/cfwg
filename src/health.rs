@@ -61,11 +61,11 @@ where
 
 #[cfg(test)]
 mod tests {
-    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::Mutex;
+    use std::sync::atomic::{AtomicBool, Ordering};
 
     use axum::body::Body;
-    use axum::http::{header, Request};
+    use axum::http::{Request, header};
     use http_body_util::BodyExt;
     use tower::ServiceExt;
 

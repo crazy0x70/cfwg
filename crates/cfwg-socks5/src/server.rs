@@ -5,21 +5,21 @@ use std::time::Duration;
 
 use tokio::io::AsyncReadExt;
 use tokio::net::{TcpListener, TcpStream, UdpSocket};
-use tokio::sync::{watch, Semaphore};
+use tokio::sync::{Semaphore, watch};
 use tokio::task::JoinHandle;
 
+use crate::Socks5Error;
 use crate::config::{
-    bind_tcp_listener, bind_udp_listener, canonical_ip, canonical_socket_addr, parse_listen_addr,
-    AuthConfig, Config, DEFAULT_HANDSHAKE_TIMEOUT,
+    AuthConfig, Config, DEFAULT_HANDSHAKE_TIMEOUT, bind_tcp_listener, bind_udp_listener,
+    canonical_ip, canonical_socket_addr, parse_listen_addr,
 };
 use crate::dns_cache::DnsCache;
 use crate::protocol::{
-    client_connect, client_handshake, negotiate_auth, read_request, write_reply, TargetAddr,
     CMD_CONNECT, CMD_UDP_ASSOCIATE, REPLY_ADDR_TYPE_UNSUPPORTED, REPLY_COMMAND_UNSUPPORTED,
-    REPLY_CONNECTION_REFUSED, REPLY_GENERAL_FAILURE, REPLY_SUCCEEDED,
+    REPLY_CONNECTION_REFUSED, REPLY_GENERAL_FAILURE, REPLY_SUCCEEDED, TargetAddr, client_connect,
+    client_handshake, negotiate_auth, read_request, write_reply,
 };
-use crate::udp::{run_udp_loop, AssociationTable, UdpAssociation};
-use crate::Socks5Error;
+use crate::udp::{AssociationTable, UdpAssociation, run_udp_loop};
 
 /// Outbound SOCKS5 TCP dialer supporting IPv4, IPv6, and domain targets with
 /// `TCP_NODELAY` and optional RFC 1929 username/password authentication.
@@ -516,8 +516,8 @@ async fn handle_udp_associate(
 mod tests {
     use super::*;
     use crate::protocol::{
-        build_udp_request, parse_udp_request, TargetAddrRef, ATYP_IPV4, AUTH_METHOD_NONE,
-        SOCKS_VERSION,
+        ATYP_IPV4, AUTH_METHOD_NONE, SOCKS_VERSION, TargetAddrRef, build_udp_request,
+        parse_udp_request,
     };
     use tokio::io::AsyncWriteExt;
     use tokio::time::timeout;

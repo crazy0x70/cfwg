@@ -9,47 +9,22 @@ on:
         type: string
   pull_request:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   IMAGE_NAME: ghcr.io/crazy0x70/cfwg
-  BUILD_CONTEXT: ${{ github.workspace }}/build-context
 
 jobs:
   test:
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Resolve project root
-        id: project_root
-        shell: bash
-        run: |
-          set -euo pipefail
-          project_root=""
-          while IFS= read -r dockerfile; do
-            dir=$(dirname "${dockerfile}")
-            if [ -f "${dir}/Cargo.toml" ] \
-              && [ -f "${dir}/Cargo.lock" ] \
-              && [ -d "${dir}/src" ] \
-              && [ -d "${dir}/crates" ]; then
-              project_root="${dir}"
-              break
-            fi
-          done < <(find "${GITHUB_WORKSPACE}" -maxdepth 6 -type f -name Dockerfile | sort)
-
-          if [ -z "${project_root}" ]; then
-            echo "Could not resolve project root under ${GITHUB_WORKSPACE}" >&2
-            exit 1
-          fi
-
-          rel_path=$(realpath --relative-to="${GITHUB_WORKSPACE}" "${project_root}")
-          echo "Resolved project root: ${project_root} (relative: ${rel_path})"
-          echo "path=${project_root}" >> "${GITHUB_OUTPUT}"
-          echo "rel_path=${rel_path}" >> "${GITHUB_OUTPUT}"
+        uses: actions/checkout@v7
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -58,22 +33,18 @@ jobs:
 
       - name: Cache Cargo dependencies
         uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: ${{ steps.project_root.outputs.rel_path }}
 
       - name: Check formatting
-        working-directory: ${{ steps.project_root.outputs.path }}
         run: cargo fmt --all -- --check
 
       - name: Run Clippy
-        working-directory: ${{ steps.project_root.outputs.path }}
         run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Run workspace tests
-        working-directory: ${{ steps.project_root.outputs.path }}
         run: cargo test --workspace --locked
 
   docker:
+    needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -81,7 +52,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Validate version input
         if: github.event_name == 'workflow_dispatch'
@@ -90,62 +61,6 @@ jobs:
             echo "version must look like 0.0.1 and must not include leading v" >&2
             exit 1
           }
-
-      - name: Resolve project root
-        id: project_root
-        shell: bash
-        run: |
-          set -u
-          echo "workspace=${GITHUB_WORKSPACE}"
-          echo "build_context=${BUILD_CONTEXT}"
-          echo "--- workspace tree (depth 4) ---"
-          find "${GITHUB_WORKSPACE}" -maxdepth 4 -mindepth 1 | sort || true
-
-          project_root=""
-          while IFS= read -r dockerfile; do
-            dir=$(dirname "${dockerfile}")
-            if [ -f "${dir}/Cargo.toml" ] \
-              && [ -f "${dir}/Cargo.lock" ] \
-              && [ -d "${dir}/src" ] \
-              && [ -d "${dir}/crates" ]; then
-              project_root="${dir}"
-              break
-            fi
-          done < <(find "${GITHUB_WORKSPACE}" -maxdepth 6 -type f -name Dockerfile | sort)
-
-          if [ -z "${project_root}" ]; then
-            echo "Could not resolve project root under ${GITHUB_WORKSPACE}" >&2
-            exit 1
-          fi
-
-          echo "Resolved project root: ${project_root}"
-          echo "path=${project_root}" >> "${GITHUB_OUTPUT}"
-
-      - name: Prepare build context
-        shell: bash
-        run: |
-          set -euo pipefail
-          project_root='${{ steps.project_root.outputs.path }}'
-          echo "project_root=${project_root}"
-          echo "build_context=${BUILD_CONTEXT}"
-
-          rm -rf "${BUILD_CONTEXT}"
-          mkdir -p "${BUILD_CONTEXT}"
-
-          cp "${project_root}/Dockerfile" "${BUILD_CONTEXT}/Dockerfile"
-          cp "${project_root}/Cargo.toml" "${BUILD_CONTEXT}/Cargo.toml"
-          cp "${project_root}/Cargo.lock" "${BUILD_CONTEXT}/Cargo.lock"
-          cp "${project_root}/README.md" "${BUILD_CONTEXT}/README.md" || true
-          cp "${project_root}/LICENSE" "${BUILD_CONTEXT}/LICENSE" || true
-          cp "${project_root}/.dockerignore" "${BUILD_CONTEXT}/.dockerignore" || true
-          cp -R "${project_root}/src" "${BUILD_CONTEXT}/src"
-          cp -R "${project_root}/crates" "${BUILD_CONTEXT}/crates"
-          if [ -d "${project_root}/tests" ]; then
-            cp -R "${project_root}/tests" "${BUILD_CONTEXT}/tests"
-          fi
-
-          echo "--- build context tree (depth 3) ---"
-          find "${BUILD_CONTEXT}" -maxdepth 3 -mindepth 1 | sort
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v4
@@ -167,8 +82,8 @@ jobs:
         env:
           DOCKER_BUILD_SUMMARY: false
         with:
-          context: ${{ env.BUILD_CONTEXT }}
-          file: ${{ env.BUILD_CONTEXT }}/Dockerfile
+          context: .
+          file: ./Dockerfile
           platforms: linux/amd64,linux/arm64
           push: false
           tags: ${{ env.IMAGE_NAME }}:pr-${{ github.event.pull_request.number }}
@@ -181,8 +96,8 @@ jobs:
         env:
           DOCKER_BUILD_SUMMARY: false
         with:
-          context: ${{ env.BUILD_CONTEXT }}
-          file: ${{ env.BUILD_CONTEXT }}/Dockerfile
+          context: .
+          file: ./Dockerfile
           platforms: linux/amd64,linux/arm64
           push: true
           tags: |

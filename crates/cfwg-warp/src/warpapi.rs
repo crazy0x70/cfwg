@@ -186,10 +186,10 @@ impl Client {
         let http = match http_client {
             Some(client) => client,
             None => reqwest::Client::builder()
-                .use_rustls_tls()
+                .tls_backend_rustls()
                 .http1_only()
-                .min_tls_version(reqwest::tls::Version::TLS_1_2)
-                .max_tls_version(reqwest::tls::Version::TLS_1_2)
+                .tls_version_min(reqwest::tls::Version::TLS_1_2)
+                .tls_version_max(reqwest::tls::Version::TLS_1_2)
                 .timeout(Duration::from_secs(DEFAULT_TIMEOUT_SECS))
                 .build()
                 .map_err(|source| WarpError::Http {
@@ -468,10 +468,12 @@ mod tests {
         let recorded = rx.await.expect("receive recorded request");
         assert_eq!(recorded.method, "POST");
         assert_eq!(recorded.path, "/v0a1922/reg");
-        assert!(recorded
-            .headers
-            .get("content-type")
-            .is_some_and(|v| v.contains("application/json")));
+        assert!(
+            recorded
+                .headers
+                .get("content-type")
+                .is_some_and(|v| v.contains("application/json"))
+        );
         assert_eq!(
             recorded.headers.get("user-agent").map(String::as_str),
             Some("okhttp/3.12.1")

@@ -1,19 +1,19 @@
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use cfwg_socks5::protocol::{
-    ATYP_DOMAIN, ATYP_IPV4, ATYP_IPV6, AUTH_METHOD_NONE, AUTH_METHOD_NO_ACCEPTABLE,
+    ATYP_DOMAIN, ATYP_IPV4, ATYP_IPV6, AUTH_METHOD_NO_ACCEPTABLE, AUTH_METHOD_NONE,
     AUTH_METHOD_USER_PASS, CMD_CONNECT, CMD_UDP_ASSOCIATE, REPLY_COMMAND_UNSUPPORTED,
     REPLY_SUCCEEDED, SOCKS_VERSION,
 };
 use cfwg_socks5::udp::AssociationTable;
 use cfwg_socks5::{
-    build_udp_reply, build_udp_request, load_file_config, parse_listen_addr, parse_udp_request,
-    write_file_config, write_reply, AuthConfig, Config, Dialer, DnsCache, FileConfig, ListenAddr,
-    Server, Socks5Error, TargetAddr, TargetAddrRef,
+    AuthConfig, Config, Dialer, DnsCache, FileConfig, ListenAddr, Server, Socks5Error, TargetAddr,
+    TargetAddrRef, build_udp_reply, build_udp_request, load_file_config, parse_listen_addr,
+    parse_udp_request, write_file_config, write_reply,
 };
 use parking_lot::Mutex;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -557,9 +557,11 @@ fn test_association_for_source_rejects_ambiguous_multi_association_mismatch() {
     assert_eq!(matched.client_addr(), "192.0.2.10:53000".parse().unwrap());
 
     // Unknown port with 2 associations must not mis-route
-    assert!(table
-        .association_for_source("192.0.2.10:59999".parse().unwrap())
-        .is_none());
+    assert!(
+        table
+            .association_for_source("192.0.2.10:59999".parse().unwrap())
+            .is_none()
+    );
 }
 
 #[tokio::test]

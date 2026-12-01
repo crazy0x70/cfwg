@@ -2,7 +2,8 @@ use std::fs::{self, DirBuilder, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use rand::RngCore;
+use rand::TryRng;
+use rand::rngs::SysRng;
 use serde::{Deserialize, Serialize};
 
 use crate::error::WarpError;
@@ -149,7 +150,9 @@ fn create_temp_state_file(dir: &Path) -> Result<(fs::File, PathBuf), WarpError> 
 
     for _ in 0..32 {
         let mut suffix_bytes = [0u8; 8];
-        rand::rngs::OsRng.fill_bytes(&mut suffix_bytes);
+        SysRng
+            .try_fill_bytes(&mut suffix_bytes)
+            .expect("OS CSPRNG failed");
         let suffix = encode_hex(&suffix_bytes);
         let candidate = dir.join(format!("state-{suffix}.json"));
         match options.open(&candidate) {
@@ -236,7 +239,7 @@ mod tests {
     impl TestTempDir {
         fn new(prefix: &str) -> Self {
             let mut bytes = [0u8; 8];
-            rand::rngs::OsRng.fill_bytes(&mut bytes);
+            SysRng.try_fill_bytes(&mut bytes).expect("OS CSPRNG failed");
             let path = std::env::temp_dir().join(format!(
                 "cfwg-warp-{prefix}-{}-{}",
                 std::process::id(),

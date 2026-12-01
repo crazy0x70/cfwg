@@ -4,8 +4,8 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV4, SocketAddrV
 use subtle::{Choice, ConstantTimeEq};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
-use crate::config::{canonical_socket_addr, split_host_port, AuthConfig};
 use crate::Socks5Error;
+use crate::config::{AuthConfig, canonical_socket_addr, split_host_port};
 
 pub const SOCKS_VERSION: u8 = 0x05;
 

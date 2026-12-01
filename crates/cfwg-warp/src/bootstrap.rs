@@ -2,10 +2,11 @@ use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
 use chrono::{DateTime, SecondsFormat, Utc};
-use rand::RngCore;
+use rand::TryRng;
+use rand::rngs::SysRng;
 use x25519_dalek::{PublicKey, StaticSecret};
 
 use crate::config::{Config, StackMode, UNSPECIFIED};
@@ -17,7 +18,7 @@ type ClockFn = Arc<dyn Fn() -> DateTime<Utc> + Send + Sync>;
 
 pub fn generate_wireguard_keypair() -> (String, String) {
     let mut bytes = [0u8; 32];
-    rand::rngs::OsRng.fill_bytes(&mut bytes);
+    SysRng.try_fill_bytes(&mut bytes).expect("OS CSPRNG failed");
     bytes[0] &= 248;
     bytes[31] = (bytes[31] & 127) | 64;
 
@@ -442,10 +443,10 @@ fn parse_endpoint_addr(raw: &str) -> Option<IpAddr> {
     if let Ok(addr) = trimmed.parse::<IpAddr>() {
         return Some(unmap_ip(addr));
     }
-    if let Some((host, _)) = split_host_port(trimmed) {
-        if let Ok(addr) = host.parse::<IpAddr>() {
-            return Some(unmap_ip(addr));
-        }
+    if let Some((host, _)) = split_host_port(trimmed)
+        && let Ok(addr) = host.parse::<IpAddr>()
+    {
+        return Some(unmap_ip(addr));
     }
 
     None
@@ -488,7 +489,7 @@ fn join_host_port(host: &str, port: &str) -> String {
 fn random_install_id() -> String {
     const HEX: &[u8; 16] = b"0123456789abcdef";
     let mut bytes = [0u8; 16];
-    rand::rngs::OsRng.fill_bytes(&mut bytes);
+    SysRng.try_fill_bytes(&mut bytes).expect("OS CSPRNG failed");
     let mut out = String::with_capacity(bytes.len() * 2);
     for b in bytes {
         out.push(HEX[(b >> 4) as usize] as char);

@@ -12,10 +12,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use cfwg_socks5::{
-    load_file_config, write_file_config, AuthConfig as Socks5AuthConfig, FileConfig, Server,
+    AuthConfig as Socks5AuthConfig, FileConfig, Server, load_file_config, write_file_config,
 };
 use cfwg_warp::bootstrap::{Bootstrapper, LegacyBootstrapper};
-use cfwg_warp::config::{load_from_env as load_warp_config_from_env, Config, StackMode};
+use cfwg_warp::config::{Config, StackMode, load_from_env as load_warp_config_from_env};
 use cfwg_warp::network::{LegacyNetworkManager, NetworkManager};
 use cfwg_warp::router::{Manager as RouterManager, RouteManager};
 use cfwg_warp::state::Store as StateStore;
@@ -27,19 +27,19 @@ use tokio::net::TcpListener;
 
 pub use app::{App, AppError, Dependencies, LogSink, ShutdownSignal};
 pub use prober::{
-    build_probe_targets, new_socks5_http_client, HttpProber, ProbeTarget, Prober, ProberError,
     DEFAULT_LEGACY_PROBE_HOST, DEFAULT_LEGACY_PROBE_URL_V4, DEFAULT_LEGACY_PROBE_URL_V6,
+    HttpProber, ProbeTarget, Prober, ProberError, build_probe_targets, new_socks5_http_client,
 };
 pub use runtime_config::{
-    health_listen_addr_from_url, parse_supervisor_mode, parse_u16_or_default, parse_u64_or_default,
-    parse_usize_or_default, parse_warp_backend, RuntimeConfig, RuntimeConfigError, SupervisorMode,
-    WarpBackend, DEFAULT_HEALTHCHECK_URL, DEFAULT_PROXY_BINARY_PATH, DEFAULT_PROXY_PORT,
+    DEFAULT_HEALTHCHECK_URL, DEFAULT_PROXY_BINARY_PATH, DEFAULT_PROXY_PORT,
     DEFAULT_PROXY_PUBLIC_HOST, DEFAULT_PROXY_PUBLIC_PORT, DEFAULT_SOCKS5_MAX_CONNECTIONS,
-    DEFAULT_SOCKS5_UDP_TIMEOUT_SECS, DEFAULT_STATE_DIR,
+    DEFAULT_SOCKS5_UDP_TIMEOUT_SECS, DEFAULT_STATE_DIR, RuntimeConfig, RuntimeConfigError,
+    SupervisorMode, WarpBackend, health_listen_addr_from_url, parse_supervisor_mode,
+    parse_u16_or_default, parse_u64_or_default, parse_usize_or_default, parse_warp_backend,
 };
 pub use status::{Readiness, Snapshot, Status, StatusSource};
 pub use supervisor::{
-    local_readiness_address, InProcessSupervisor, SubprocessSupervisor, Supervisor, SupervisorError,
+    InProcessSupervisor, SubprocessSupervisor, Supervisor, SupervisorError, local_readiness_address,
 };
 
 const HEALTHCHECK_TIMEOUT: Duration = Duration::from_secs(3);
@@ -267,7 +267,7 @@ fn build_legacy_runtime_dependencies(
 
 pub async fn healthcheck(url: &str) -> Result<(), DaemonError> {
     let client = HttpClient::builder()
-        .use_rustls_tls()
+        .tls_backend_rustls()
         .no_proxy()
         .timeout(HEALTHCHECK_TIMEOUT)
         .build()
@@ -329,24 +329,24 @@ where
 {
     let getenv: EnvLookup = Arc::new(getenv);
 
-    if let Some(subcommand) = args.first().map(String::as_str) {
-        if subcommand == "serve-socks5" {
-            if args.len() != 2 {
-                return Err(DaemonError::InvalidArgs(
-                    "serve-socks5 requires exactly one config path argument".to_string(),
-                ));
-            }
-            let udp_timeout = Duration::from_secs(parse_u64_or_default(
-                getenv("SOCKS5_UDP_TIMEOUT_SECS").as_deref(),
-                DEFAULT_SOCKS5_UDP_TIMEOUT_SECS,
+    if let Some(subcommand) = args.first().map(String::as_str)
+        && subcommand == "serve-socks5"
+    {
+        if args.len() != 2 {
+            return Err(DaemonError::InvalidArgs(
+                "serve-socks5 requires exactly one config path argument".to_string(),
             ));
-            let max_connections = parse_usize_or_default(
-                getenv("SOCKS5_MAX_CONNECTIONS").as_deref(),
-                DEFAULT_SOCKS5_MAX_CONNECTIONS,
-            );
-            return run_socks5_server(shutdown, Path::new(&args[1]), udp_timeout, max_connections)
-                .await;
         }
+        let udp_timeout = Duration::from_secs(parse_u64_or_default(
+            getenv("SOCKS5_UDP_TIMEOUT_SECS").as_deref(),
+            DEFAULT_SOCKS5_UDP_TIMEOUT_SECS,
+        ));
+        let max_connections = parse_usize_or_default(
+            getenv("SOCKS5_MAX_CONNECTIONS").as_deref(),
+            DEFAULT_SOCKS5_MAX_CONNECTIONS,
+        );
+        return run_socks5_server(shutdown, Path::new(&args[1]), udp_timeout, max_connections)
+            .await;
     }
 
     let cfg = RuntimeConfig::load_from_env(|key| getenv(key))?;

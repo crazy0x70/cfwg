@@ -1,11 +1,11 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use cfwg_warp::WarpError;
 use cfwg_warp::bootstrap::Bootstrapper;
 use cfwg_warp::config::Config;
 use cfwg_warp::network::NetworkManager;
 use cfwg_warp::state::State;
-use cfwg_warp::WarpError;
 use tokio::sync::watch;
 
 use crate::prober::{Prober, ProberError};
@@ -281,9 +281,5 @@ pub fn should_retry_with_fresh_state(loaded_state: &State) -> bool {
 }
 
 pub fn printable_value(value: &str) -> &str {
-    if value.is_empty() {
-        "n/a"
-    } else {
-        value
-    }
+    if value.is_empty() { "n/a" } else { value }
 }

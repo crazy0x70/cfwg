@@ -7,13 +7,13 @@ pub mod server;
 pub mod udp;
 
 pub use config::{
-    load_file_config, parse_listen_addr, write_file_config, AuthConfig, Config, FileConfig,
-    ListenAddr, DEFAULT_HANDSHAKE_TIMEOUT, DEFAULT_MAX_CONNECTIONS, DEFAULT_TCP_BUFFER_SIZE,
-    DEFAULT_UDP_TIMEOUT,
+    AuthConfig, Config, DEFAULT_HANDSHAKE_TIMEOUT, DEFAULT_MAX_CONNECTIONS,
+    DEFAULT_TCP_BUFFER_SIZE, DEFAULT_UDP_TIMEOUT, FileConfig, ListenAddr, load_file_config,
+    parse_listen_addr, write_file_config,
 };
 pub use dns_cache::DnsCache;
 pub use protocol::{
-    build_udp_reply, build_udp_request, parse_udp_request, write_reply, TargetAddr, TargetAddrRef,
+    TargetAddr, TargetAddrRef, build_udp_reply, build_udp_request, parse_udp_request, write_reply,
 };
 pub use server::{Dialer, Server};
 

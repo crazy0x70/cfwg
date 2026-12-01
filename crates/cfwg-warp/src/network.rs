@@ -7,7 +7,7 @@ use crate::config::Config;
 use crate::error::WarpError;
 use crate::router::{self, RouteInput, RouteManager};
 use crate::state::State;
-use crate::wgdev::{DesiredConfig, WireGuardDeviceManager, DEFAULT_DEVICE_NAME};
+use crate::wgdev::{DEFAULT_DEVICE_NAME, DesiredConfig, WireGuardDeviceManager};
 
 #[async_trait]
 pub trait NetworkManager: Send + Sync {
